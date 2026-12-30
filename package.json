@@ -1,0 +1,11 @@
+{
+  "name": "todo",
+  "version": "1.0.0",
+  "description": "A minimal to-do list. No build step, no dependencies.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/lib.test.mjs"
+  },
+  "license": "MIT"
+}

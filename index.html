@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Todo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/doto-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Main screen: the list of open tasks and, below it, the Done section. Filled in by app.js -->
+<main id="scroll">
+  <div id="main">
+    <h1 class="d">Todo</h1>
+    <div id="list"></div>
+  </div>
+</main>
+
+<!-- Dock: quick add field and settings, always within thumb reach -->
+<footer id="dock">
+  <div class="dockin">
+    <div id="qopts" hidden></div>
+    <div class="drow">
+      <input id="qIn" class="k fld" placeholder="Add a task" aria-label="Add a task" maxlength="120" autocomplete="off" enterkeyhint="done">
+      <button id="qBtn" class="k z" aria-label="Settings"></button>
+    </div>
+  </div>
+</footer>
+
+<!-- Page: a task (new, open or done) with note and subtasks -->
+<section id="pg-task" class="page" hidden aria-label="Task"></section>
+
+<!-- Page: settings (order, colors, backup) -->
+<section id="pg-settings" class="page" hidden aria-label="Settings"></section>
+
+<input id="fileIn" type="file" class="vh" tabindex="-1" aria-hidden="true">
+<input id="dateIn" type="date" class="vh" tabindex="-1" aria-hidden="true">
+
+<!-- Message bar, e.g. "Call dentist completed.  Undo" -->
+<div id="toast" class="k" role="status" hidden></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

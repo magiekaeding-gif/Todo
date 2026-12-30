@@ -1,0 +1,116 @@
+/*
+ * styles.css: all styling for Todo.
+ * Same design language as the Weather and Focus apps: black background, white outlines, dot-matrix numbers (Doto),
+ * Space Mono for text. See docs/DESIGN.md.
+ * Outline rule: solid on the main screen and everything floating above it (dock, field, messages);
+ * dotted on the full pages (task, settings). The list itself has no outlines, only faint lines between rows.
+ */
+@font-face{font-family:Doto;src:url(fonts/doto-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:'Space Mono';src:url(fonts/space-mono-latin-400-normal.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Space Mono';src:url(fonts/space-mono-latin-700-normal.woff2) format('woff2');font-weight:700;font-display:swap}
+
+/* Colors, and the height of the bottom dock (measured by app.js so the list never hides behind it) */
+:root{--red:#ff2e36;--gray:#9a9a9a;--line:#2a2a2a;--dock:140px;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#fff;font:14px/1.4 'Space Mono',ui-monospace,monospace;overscroll-behavior:none}
+button,input,textarea{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;border-radius:0}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #fff;outline-offset:3px}
+h1,h2{margin:0;font-size:26px;line-height:1.2}
+p{margin:0}
+.k{border:3px solid #fff;border-radius:12px}
+.page .k{border-style:dotted}
+.d{font-family:Doto,'Space Mono',monospace;font-weight:700}
+.r{color:var(--red)}.g{color:var(--gray)}
+.l{font-size:12px;color:var(--gray)}
+.i{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
+.o{stroke-dasharray:.1 5.2}
+.on{background:#fff;color:#000}
+[hidden]{display:none!important}
+.vh{position:fixed;left:-100px;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
+
+/* ---------- main screen ---------- */
+#scroll{position:fixed;inset:0;overflow-y:auto;scroll-padding-bottom:var(--dock);padding:calc(env(safe-area-inset-top) + 20px) 16px calc(var(--dock) + 16px)}
+#main{max-width:520px;margin:0 auto}
+#main h1{min-height:44px;display:flex;align-items:center}
+.empty{display:flex;flex-direction:column;align-items:center;gap:14px;padding:90px 0;text-align:center;color:var(--gray)}
+.empty .d{font-size:34px;color:#fff}
+
+/* a list row: color dot, title, subtask count, days until due. Swipe gestures are handled by swipe.js */
+.item{position:relative;display:flex;align-items:center;height:56px;border-bottom:1px solid var(--line);touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.row{flex:1;min-width:0;height:100%;display:flex;align-items:center;gap:12px;padding:0 4px;text-align:left;
+  margin-left:max(var(--x,0px),0px);margin-right:max(calc(var(--x,0px) * -1),0px)}
+.item.swiping .row{height:48px;border:3px solid #fff;border-radius:10px;padding:0 12px}
+.item.settle .row{transition:margin .18s ease}
+.item.lift{z-index:5;background:#000;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 6px #000}
+.rv{position:absolute;top:0;bottom:0;width:72px;display:none;place-items:center}
+.item[data-drag=right] .rv.l{display:grid;left:0}
+.item[data-drag=left] .rv.r{display:grid;right:0}
+.rv.r{color:var(--red)}
+.ci{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.item.armed .rv.l .ci{background:#fff;color:#000}
+.item.armed .rv.r .ci{background:var(--red);color:#000}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;display:block}
+.ring{border:2px dotted #888}
+.t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+.due{font-size:18px;flex:none}
+.cnt{flex:none;font-size:12px;color:var(--gray)}
+.done .t{color:var(--gray);text-decoration:line-through}
+.done .dot{background:var(--gray)}
+.done .due{font-size:13px;color:var(--gray);font-family:'Space Mono',monospace;font-weight:400}
+.sec{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-top:6px}
+.sec button{display:flex;align-items:center;gap:6px;color:var(--gray);font-size:12px;min-height:44px}
+
+/* ---------- dock ---------- */
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#000;border-top:1px solid var(--line);padding:12px 16px calc(env(safe-area-inset-bottom) + 16px)}
+.dockin{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.drow{display:flex;gap:8px}
+.fld{flex:1;min-width:0;height:56px;padding:0 16px;cursor:text;color:#fff}
+.fld::placeholder{color:var(--gray)}
+.z{width:56px;height:56px;display:grid;place-items:center;flex:none}
+.z.m{width:44px;height:44px}
+#qopts{display:flex;flex-direction:column;gap:4px}
+.orow{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}
+.orow::-webkit-scrollbar{display:none}
+.orow .l{flex:none;width:44px}
+.chip{height:44px;padding:0 14px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex:none;white-space:nowrap}
+.sw{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:3px solid transparent;flex:none}
+.sw.sel{border-color:#fff}
+.sw .dot{width:20px;height:20px}
+
+/* ---------- pages ---------- */
+.page{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;gap:12px;padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 16px);overflow-y:auto}
+.page>*{width:100%;max-width:520px;margin-left:auto;margin-right:auto;flex:none}
+.ph{display:flex;align-items:center;gap:12px}
+.ph h1{flex:1}
+.big{width:100%;padding:12px 14px;font-size:18px;font-weight:700;cursor:text}
+.ta{width:100%;padding:12px 14px;min-height:96px;line-height:1.5;cursor:text;resize:none}
+.frow{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.frow>.l:first-child{width:44px;flex:none}
+.frow .chip{padding:0 7px;font-size:13px}
+.sub .row{gap:4px}
+.sub .dotb{width:44px;height:44px;display:grid;place-items:center;flex:none}
+.sub input{flex:1;min-width:0;height:44px;font-size:15px;cursor:text}
+.sub.done input{color:var(--gray);text-decoration:line-through}
+.acts{display:flex;gap:8px;margin-top:auto;padding-top:8px}
+.acts .chip{flex:1;height:56px;gap:10px}
+.hb{width:56px;height:56px;position:relative;display:grid;place-items:center;flex:none;color:var(--red);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.ring2{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.rd{fill:#444}
+.hb.holding .rd{animation:lit 1ms forwards;animation-delay:calc(var(--i)*62.5ms)}
+.hb.armed .rd{fill:var(--red)}
+@keyframes lit{to{fill:var(--red)}}
+.card{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.seg{display:flex;gap:6px}
+.seg .chip{flex:1;padding:0 8px}
+.crow{display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 6px 6px 12px;border-radius:10px}
+.crow .cs{position:relative;width:32px;height:32px;border-radius:50%;flex:none;overflow:hidden;border:2px solid #fff}
+.crow .cs input{position:absolute;inset:-8px;width:60px;height:60px;opacity:0;cursor:pointer}
+.crow .hex{flex:1;color:var(--gray);font-size:13px}
+.crow .z{width:44px;height:44px}
+.crow .z[disabled]{opacity:.25}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;width:100%;border-radius:12px}
+
+/* ---------- message bar ---------- */
+#toast{position:fixed;left:16px;right:16px;bottom:calc(var(--dock) + 12px);z-index:50;max-width:520px;margin:0 auto;background:#000;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;padding:0 16px}
+html.paged #toast{top:calc(env(safe-area-inset-top) + 12px);bottom:auto}
+@media (prefers-reduced-motion:reduce){.item.settle .row{transition:none}.hb.holding .rd{animation-duration:0s}}

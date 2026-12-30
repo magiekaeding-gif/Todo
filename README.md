@@ -2,7 +2,7 @@
 
 A minimal to-do list with a dotted, black-and-white look. It runs in the browser, installs on a phone like a normal app, works offline and never sends your data anywhere.
 
-**Live app: https://magiekaeding-gif.github.io/todo/**
+**Live app: https://magiekaeding-gif.github.io/Todo/**
 
 ## What it looks like
 

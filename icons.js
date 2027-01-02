@@ -7,6 +7,7 @@ export const IC={
   cfg:'<path d="M3 8h22M3 14h22M3 20h22"/><g fill="currentColor" stroke="none"><circle cx="10" cy="8" r="3.5"/><circle cx="19" cy="14" r="3.5"/><circle cx="8" cy="20" r="3.5"/></g>',
   chev:'<path d="M6 10l8 8 8-8"/>',
   up:'<path d="M6 18l8-8 8 8"/>',
-  down:'<path d="M6 10l8 8 8-8"/>'
+  down:'<path d="M6 10l8 8 8-8"/>',
+  repeat:'<path d="M6 13a8 8 0 0 1 14-4M21 4v6h-6M22 15a8 8 0 0 1-14 4M7 24v-6h6"/>'
 };
 export const ic=(n,sz=24,c='i o')=>`<svg width="${sz}" height="${sz}" viewBox="0 0 28 28" class="${c}" aria-hidden="true">${IC[n]}</svg>`;

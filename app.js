@@ -9,7 +9,7 @@
  *
  * Files: lib.js (dates, order, backup format), store.js (saved state), swipe.js (gestures), icons.js (dotted icons).
  */
-import {uid,esc,dayKey,addDays,daysLeft,dueLabel,dueSentence,shortDate,sortTasks,pack,unpack} from './lib.js';
+import {uid,esc,dayKey,addDays,daysLeft,dueLabel,dueSentence,shortDate,sortTasks,pack,unpack,notificationText,nextRepeat} from './lib.js';
 import {load,save,sanitize,PRESETS} from './store.js';
 import {makeSwipe} from './swipe.js';
 import {ic} from './icons.js';
@@ -19,7 +19,7 @@ const el={list:$('#list'),qopts:$('#qopts'),qIn:$('#qIn'),qBtn:$('#qBtn'),dock:$
 
 let S=load(localStorage);
 let doneOpen=false,qa={color:'',due:''},view=null,subSwipe=null,dateFor=null,today=dayKey();
-const persist=()=>save(localStorage,S);
+const persist=()=>{save(localStorage,S);scheduleNote()};
 const stack=[];
 
 /* ---------- small helpers ---------- */
@@ -28,6 +28,7 @@ const hexOf=id=>S.colors.find(c=>c.id===id)?.hex||'';
 const dotHtml=c=>hexOf(c)?`<i class="dot" style="background:${hexOf(c)}"></i>`:'<i class="dot ring"></i>';
 const dueFor=k=>k==='today'?today:k==='tomorrow'?addDays(today,1):addDays(today,7);
 const PRESET_DUE=['today','tomorrow','week'],DUE_TEXT={today:'Today',tomorrow:'Tomorrow',week:'+1 week'};
+const REPEAT_CHIPS=[[0,'Off'],[1,'1d'],[7,'7d'],[30,'30d']];   // plus a free number field
 
 let tt;
 function toast(msg,act){
@@ -44,13 +45,25 @@ function undoable(msg,fn){
 }
 
 /* ---------- actions on tasks ---------- */
+// Completing a repeating task also creates its next copy (see nextRepeat in lib.js).
 function completeTask(id){
   const t=findOpen(id);if(!t)return;
-  undoable(`${t.title} completed.`,()=>{S.tasks=S.tasks.filter(x=>x.id!==id);S.done.unshift({...t,doneAt:Date.now()})});
+  const nx=nextRepeat(t,dayKey(),uid(),Date.now());
+  undoable(nx?`${t.title} completed. It comes back in ${t.repeat===1?'1 day':t.repeat+' days'}.`:`${t.title} completed.`,()=>{
+    S.tasks=S.tasks.filter(x=>x.id!==id);
+    S.done.unshift({...t,doneAt:Date.now(),...(nx?{nextId:nx.id}:{})});
+    if(nx)S.tasks.unshift(nx);
+  });
 }
+// Opening a done task again also removes the copy its repeat had created, so there are never two of the same task.
 function restoreTask(id){
   const t=findDone(id);if(!t)return;
-  undoable(`${t.title} is open again.`,()=>{S.done=S.done.filter(x=>x.id!==id);const {doneAt,...rest}=t;S.tasks.unshift(rest)});
+  const dup=t.nextId&&findOpen(t.nextId);
+  undoable(dup?`${t.title} is open again. The next repeat was removed.`:`${t.title} is open again.`,()=>{
+    S.done=S.done.filter(x=>x.id!==id);
+    if(dup)S.tasks=S.tasks.filter(x=>x.id!==dup.id);
+    const {doneAt,nextId,...rest}=t;S.tasks.unshift(rest);
+  });
 }
 function deleteTask(id){
   const t=findOpen(id)||findDone(id);if(!t)return;
@@ -64,11 +77,12 @@ function rowHtml(t,isDone){
   const right=isDone?shortDate(t.doneAt):dueLabel(n);
   const late=!isDone&&n!=null&&n<0?' r':'';
   const cnt=t.subs.length?`<span class="cnt">${t.subs.filter(s=>s.done).length}/${t.subs.length}</span>`:'';
+  const rp=t.repeat?`<span class="rp" title="Repeats ${t.repeat} days after completion">${ic('repeat',14,'i')}</span>`:'';
   const nm=esc(t.title);
   return `<div class="item${isDone?' done':''}" data-id="${esc(t.id)}">`
     +`<button class="rv l" data-act="r" aria-label="${isDone?'Open again':'Complete'}: ${nm}"><span class="ci">${ic(isDone?'plus':'check',26)}</span></button>`
     +`<button class="rv r" data-act="l" aria-label="Delete: ${nm}"><span class="ci">${ic('x',26)}</span></button>`
-    +`<button class="row" data-open="${esc(t.id)}">${dotHtml(t.color)}<span class="t">${nm}</span>${cnt}<b class="d due${late}">${right}</b></button></div>`;
+    +`<button class="row" data-open="${esc(t.id)}">${dotHtml(t.color)}<span class="t">${nm}</span>${rp}${cnt}<b class="d due${late}">${right}</b></button></div>`;
 }
 function renderList(){
   const open=sortTasks(S.tasks,S.order,S.colors,today);
@@ -175,11 +189,12 @@ function renderTaskPage(){
     +`<input class="k big" id="dTitle" value="${esc(t.title)}" placeholder="Title" maxlength="120" aria-label="Title" ${dis}>`
     +`<div class="frow" id="dColors"><span class="l">Color</span>${colors}</div>`
     +`<div><div class="frow"><span class="l">Due</span>${PRESET_DUE.map(k=>`<button class="k chip" data-d="${k}" ${dis}>${DUE_TEXT[k]}</button>`).join('')}<button class="k chip" data-d="date" ${dis}>Date</button></div><p class="l" id="dLine" style="padding:6px 0 0 48px"></p></div>`
+    +`<div><div class="frow"><span class="l">Repeat</span>${REPEAT_CHIPS.map(([v,l])=>`<button class="k chip" data-r="${v}" aria-label="${v?'Repeat every '+v+(v===1?' day':' days')+' after completion':'Do not repeat'}" ${dis}>${l}</button>`).join('')}<input class="k chip" id="dRep" type="number" inputmode="numeric" min="1" max="365" placeholder="days" aria-label="Repeat every this many days after completion" style="width:74px;text-align:center" ${dis}></div><p class="l" id="rLine" style="padding:6px 0 0 48px"></p></div>`
     +`<textarea class="k ta" id="dNote" placeholder="Note" maxlength="2000" aria-label="Note" ${dis}>${esc(t.note)}</textarea>`
     +`<div><p class="l">Subtasks</p><div id="dSubs"></div></div>`
     +(ro?'':`<input class="k fld" id="sAdd" placeholder="Add a subtask" aria-label="Add a subtask" maxlength="120" autocomplete="off" enterkeyhint="done">`)
     +`<div class="acts">${actions}</div>`;
-  renderSubs();refreshDue();
+  renderSubs();refreshDue();refreshRepeat();
   subSwipe?.destroy();
   subSwipe=makeSwipe($('#dSubs'),{
     canRight:()=>view.mode!=='done',canLeft:()=>view.mode!=='done',
@@ -195,6 +210,14 @@ function refreshDue(){
   $('[data-d="date"]',el.task)?.classList.toggle('on',!!t.due&&!PRESET_DUE.some(k=>dueFor(k)===t.due));
   $('#dLine').innerHTML=t.due?`${esc(dueSentence(t.due,today))}${view.mode==='done'?'':' <button class="l" data-d="clear" style="text-decoration:underline;min-height:44px;padding:0 8px">Clear</button>'}`:'No due date';
 }
+// highlight the chosen repeat interval and say in words what it means
+function refreshRepeat(keepInput){
+  const t=cur();
+  $$('[data-r]',el.task).forEach(b=>b.classList.toggle('on',+b.dataset.r===t.repeat));
+  const custom=t.repeat&&![1,7,30].includes(t.repeat),inp=$('#dRep',el.task);
+  if(inp){if(!keepInput)inp.value=custom?t.repeat:'';inp.classList.toggle('on',!!custom)}
+  $('#rLine').textContent=t.repeat?`Comes back ${t.repeat===1?'1 day':t.repeat+' days'} after you complete it.`:'Does not repeat.';
+}
 function toggleSub(id){const s=cur().subs.find(x=>x.id===id);if(!s)return;s.done=!s.done;saveCur();renderSubs()}
 function removeSub(id){
   const t=cur(),i=t.subs.findIndex(x=>x.id===id);if(i<0)return;
@@ -205,6 +228,7 @@ el.task.addEventListener('input',e=>{
   if(!view)return;const t=cur();if(!t)return;
   if(e.target.id==='dTitle'){t.title=e.target.value;saveCur()}
   else if(e.target.id==='dNote'){t.note=e.target.value;saveCur()}
+  else if(e.target.id==='dRep'){const n=parseInt(e.target.value,10);if(n>=1&&n<=365){t.repeat=n;saveCur();refreshRepeat(true)}}
   else if(e.target.dataset.sid){const s=t.subs.find(x=>x.id===e.target.dataset.sid);if(s){s.title=e.target.value;saveCur()}}
 });
 el.task.addEventListener('keydown',e=>{
@@ -216,10 +240,11 @@ el.task.addEventListener('keydown',e=>{
 });
 el.task.addEventListener('click',e=>{
   if(!view)return;const t=cur();if(!t)return;
-  const rv=e.target.closest('.rv'),tog=e.target.closest('[data-tog]'),c=e.target.closest('[data-c]'),d=e.target.closest('[data-d]');
+  const rv=e.target.closest('.rv'),tog=e.target.closest('[data-tog]'),c=e.target.closest('[data-c]'),d=e.target.closest('[data-d]'),rpt=e.target.closest('[data-r]');
   if(rv){const id=rv.closest('.item').dataset.id;rv.dataset.act==='r'?toggleSub(id):removeSub(id)}
   else if(tog)toggleSub(tog.dataset.tog);
   else if(c){t.color=c.dataset.c;saveCur();$$('#dColors .sw',el.task).forEach(b=>b.classList.toggle('sel',b===c))}
+  else if(rpt){t.repeat=+rpt.dataset.r;saveCur();refreshRepeat()}
   else if(d){
     const k=d.dataset.d;
     if(k==='date'){dateFor='t';el.date.value=t.due||today;pickDate()}
@@ -250,6 +275,33 @@ function wireHold(b,ms,cb){
   b.addEventListener('contextmenu',e=>e.preventDefault());
 }
 
+/* ---------- pinned notification ---------- */
+// An optional notification with the top tasks. A web app cannot run in the background, so it is redrawn whenever the
+// app is used (any change, opening the app, a new day), and tapping it opens the app. Android lets the user swipe it
+// away; it comes back the next time the app is used.
+const NOTE_TAG='todo-pinned';
+let noteTimer;
+const scheduleNote=()=>{clearTimeout(noteTimer);noteTimer=setTimeout(updateNote,400)};
+async function updateNote(){
+  if(!('serviceWorker' in navigator)||!('Notification' in window))return;
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    const old=await reg.getNotifications({tag:NOTE_TAG});
+    const open=sortTasks(S.tasks,S.order,S.colors,today);
+    if(!S.notify.on||Notification.permission!=='granted'||!open.length){old.forEach(n=>n.close());return}
+    const {title,body}=notificationText(open,S.notify.n,today);
+    await reg.showNotification(title,{body,tag:NOTE_TAG,silent:true,renotify:false,requireInteraction:true,icon:'icons/icon-192.png'});
+  }catch{}
+}
+async function setNote(on){
+  if(on&&'Notification' in window&&Notification.permission==='default')await Notification.requestPermission();
+  if(on&&(!('Notification' in window)||Notification.permission!=='granted')){
+    S.notify.on=false;persist();renderSettings();
+    return toast(Notification.permission==='denied'?'Notifications are blocked. Allow them in the browser\'s site settings.':'Notifications are not available here.');
+  }
+  S.notify.on=on;persist();renderSettings();
+}
+
 /* ---------- settings ---------- */
 const ORDER_TEXT={due:'Most urgent first. Overdue tasks are on top.',color:'Grouped by the order of your colors below, then by due date.',manual:'Newest first. Press and hold a task, then drag it.'};
 function renderSettings(){
@@ -257,12 +309,15 @@ function renderSettings(){
     +`<button class="z" data-mv="-1" aria-label="Move up" ${i===0?'disabled':''}>${ic('up',22)}</button><button class="z" data-mv="1" aria-label="Move down" ${i===S.colors.length-1?'disabled':''}>${ic('down',22)}</button><button class="z r" data-rm aria-label="Remove color">${ic('x',22)}</button></div>`).join('');
   el.settings.innerHTML=`<header class="ph"><button class="k z m" id="sBack" aria-label="Back">${ic('back')}</button><h1 class="d">Settings</h1></header>`
     +`<div class="k card"><p class="l">Order</p><div class="seg">${[['due','Due date'],['color','Color'],['manual','Manual']].map(([v,l])=>`<button class="k chip${S.order===v?' on':''}" data-o="${v}">${l}</button>`).join('')}</div><p class="l">${ORDER_TEXT[S.order]}</p></div>`
+    +`<div class="k card"><p class="l">Pinned notification</p><div class="seg">${[[true,'On'],[false,'Off']].map(([v,l])=>`<button class="k chip${S.notify.on===v?' on':''}" data-note="${v}">${l}</button>`).join('')}</div><div class="seg">${[3,4,5].map(n=>`<button class="k chip${S.notify.n===n?' on':''}" data-nn="${n}">${n} tasks</button>`).join('')}</div><p class="l">Shows your top tasks in the notification shade. It is updated whenever you use the app, and tapping it opens the app.</p></div>`
     +`<div class="k card"><p class="l">Colors. Tap a color to change it. The order here is used when sorting by color.</p>${rows}<button class="k btn" id="addColor">${ic('plus')} Add color</button></div>`
     +`<div class="k card"><p class="l">Backup</p><div class="seg"><button class="k chip" id="exp">Export</button><button class="k chip" id="imp">Import</button></div><p class="l">Everything is stored only on this device. ${S.tasks.length} open, ${S.done.length} done. Export saves a small file you can keep.</p></div>`;
 }
 el.settings.addEventListener('click',e=>{
-  const o=e.target.closest('[data-o]'),mv=e.target.closest('[data-mv]'),rm=e.target.closest('[data-rm]');
-  if(o){S.order=o.dataset.o;persist();renderSettings();renderList()}
+  const o=e.target.closest('[data-o]'),mv=e.target.closest('[data-mv]'),rm=e.target.closest('[data-rm]'),nt=e.target.closest('[data-note]'),nn=e.target.closest('[data-nn]');
+  if(nt)setNote(nt.dataset.note==='true');
+  else if(nn){S.notify.n=+nn.dataset.nn;persist();renderSettings()}
+  else if(o){S.order=o.dataset.o;persist();renderSettings();renderList()}
   else if(mv){
     const i=+mv.closest('.crow').dataset.i,j=i+ +mv.dataset.mv;
     if(j>=0&&j<S.colors.length){[S.colors[i],S.colors[j]]=[S.colors[j],S.colors[i]];persist();renderSettings();renderList()}
@@ -302,7 +357,7 @@ el.file.addEventListener('change',async()=>{
   try{
     const buf=new Uint8Array(await f.arrayBuffer());
     const text=buf[0]===0x1f&&buf[1]===0x8b?await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text():new TextDecoder().decode(buf);
-    const next=sanitize(unpack(JSON.parse(text)));
+    const next=sanitize(unpack(JSON.parse(text)));next.notify=S.notify;
     undoable(`Imported ${next.tasks.length} open and ${next.done.length} done tasks.`,()=>{S=next});
     if(stack.includes('settings'))renderSettings();
   }catch{toast('That file is not a Todo backup.')}
@@ -335,7 +390,9 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closePage()});
 /* ---------- start-up ---------- */
 new ResizeObserver(()=>document.documentElement.style.setProperty('--dock',el.dock.offsetHeight+'px')).observe(el.dock);
 syncDock();renderAll();
-setInterval(()=>{if(dayKey()!==today)renderAll()},30000);   // a new day: the "due in" numbers change
+setInterval(()=>{if(dayKey()!==today){renderAll();scheduleNote()}},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)scheduleNote()});   // coming back to the app puts the notification back
+scheduleNote();   // a new day: the "due in" numbers change
 if('serviceWorker' in navigator){
   const had=!!navigator.serviceWorker.controller;
   addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));

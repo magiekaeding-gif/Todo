@@ -53,6 +53,7 @@ p{margin:0}
 .ring{border:2px dotted #888}
 .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
 .due{font-size:18px;flex:none}
+.rp{flex:none;color:var(--gray);display:flex}
 .cnt{flex:none;font-size:12px;color:var(--gray)}
 .done .t{color:var(--gray);text-decoration:line-through}
 .done .dot{background:var(--gray)}
@@ -86,6 +87,12 @@ p{margin:0}
 .ta{width:100%;padding:12px 14px;min-height:96px;line-height:1.5;cursor:text;resize:none}
 .frow{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
 .frow>.l:first-child{width:44px;flex:none}
+.frow input.chip{background:none;color:#fff;cursor:text}
+.frow input.chip.on{background:#fff;color:#000}
+.frow input.chip::placeholder{color:var(--gray)}
+.frow input.chip.on::placeholder{color:#555}
+.frow input[type=number]{-moz-appearance:textfield}
+.frow input::-webkit-outer-spin-button,.frow input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .frow .chip{padding:0 7px;font-size:13px}
 .sub .row{gap:4px}
 .sub .dotb{width:44px;height:44px;display:grid;place-items:center;flex:none}

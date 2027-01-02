@@ -1,11 +1,11 @@
 /**
  * sw.js: service worker. It stores the app's own files so Todo opens instantly and works without internet.
- * Todo does not use the network for anything else, so that is all it does.
+ * It also handles taps on the pinned notification. Todo does not use the network for anything else.
  *
  * Updating the app: change the version in V below whenever files were changed, so phones download the new files.
  * Files are served from the cache first and refreshed in the background (stale-while-revalidate).
  */
-const V='todo-v1';
+const V='todo-v3';
 const SHELL=['./','index.html','styles.css','app.js','lib.js','store.js','swipe.js','icons.js','manifest.webmanifest',
   'fonts/doto-latin-700-normal.woff2','fonts/space-mono-latin-400-normal.woff2','fonts/space-mono-latin-700-normal.woff2',
   'icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png'];
@@ -18,5 +18,14 @@ self.addEventListener('fetch',e=>{
     const hit=await c.match(r,{ignoreSearch:true})||(r.mode==='navigate'?await c.match('index.html'):undefined);
     const net=fetch(r).then(res=>{if(res.ok)c.put(r,res.clone());return res}).catch(()=>hit||Response.error());
     return hit||net;
+  }));
+});
+
+// Tapping the pinned notification opens (or brings back) the app.
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{
+    for(const c of list)if('focus' in c)return c.focus();
+    return self.clients.openWindow('./');
   }));
 });

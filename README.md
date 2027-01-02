@@ -2,7 +2,7 @@
 
 A minimal to-do list with a dotted, black-and-white look. It runs in the browser, installs on a phone like a normal app, works offline and never sends your data anywhere.
 
-**Live app: https://magiekaeding-gif.github.io/Todo/**
+**Live app: https://magiekaeding-gif.github.io/todo/**
 
 ## What it looks like
 
@@ -15,9 +15,11 @@ Pure black screen, white lines, dot-matrix numbers. One list: a colored dot on t
 - **Swipe to finish.** Swipe a task right to complete it, left to delete it. The row gets shorter and a check or a cross appears. Swipe halfway and let go, or tap the icon.
 - **Everything on one page.** Tap a task to see its page: title, color, due date, a note, and subtasks. Subtasks behave like tasks (swipe included), and creating a task with subtasks uses the same page.
 - **A Done list that remembers.** Completed tasks move to "Done" with everything they had: note, subtasks, color, due date and the day they were completed. Open a done task to read it, or open it again.
+- **Repeating tasks.** Give a task an interval: every 1, 7 or 30 days, or any number of days up to 365. When you complete it, it goes to Done as usual and a fresh copy appears, due that many days after the day you *completed* it (so finishing a weekly task a day late still gives a full week). The new copy starts with all subtasks unticked. A small loop icon marks repeating tasks. Deleting a task or turning repeat off ends the series.
+- **Pinned notification (optional).** Show your top 3, 4 or 5 tasks in the notification shade, with their due dates. Tapping it opens the app. It is updated whenever you use the app.
 - **Safe by design.** Completing, deleting and clearing can be undone from the message bar. Deleting from a task page needs a hold of 1.5 seconds, so it cannot be mistaken for "Complete".
 - **Your own colors.** Change any color, add more, remove some, and set their order (used when sorting by color).
-- **Backup.** Export saves one small compressed file with every task, note and subtask; Import restores it.
+- **Backup.** Export saves one small compressed file with every task, note, subtask and repeat interval; Import restores it.
 - **Offline and private.** No account, no tracking and no network requests at all. Everything is stored in your browser.
 
 ## Install it
@@ -36,11 +38,15 @@ Your tasks live in `localStorage` under the key `todo-v1`. Whatever is loaded is
 
 **Backup file.** The file uses short keys and numbers instead of long names, leaves out empty fields, and is then compressed with gzip, so even hundreds of tasks stay in a few kilobytes. Files from Chrome are named `todo-DATE.todo`; in browsers without compression support they are plain `todo-DATE.json`. Import accepts both. A backup replaces the current list, and the import can be undone right afterwards.
 
+**Repeating tasks.** A task with a repeat interval of N creates its next copy at the moment it is completed: same title, note, color, repeat and subtasks (unticked), due date = today + N. The finished one stays in Done with everything it had. Undoing the completion, or opening the done task again, removes the copy, so there are never two of the same task.
+
+**Pinned notification.** A web app cannot run in the background, so the notification is redrawn whenever the app is used: after any change, when you open the app, and when a new day starts. Android lets you swipe it away; it returns the next time you use the app. Dates in it are written out ("Dec 20") rather than "3d", because it is not redrawn at midnight. It needs your permission, which the app asks for when you turn the setting on.
+
 **Dates.** Due dates are calendar days. "3d" means three calendar days from today in your time zone; the numbers update at midnight.
 
 ## Privacy
 
-There is no account, no analytics, no tracking code and no network request. Tasks, notes and settings are stored only in your browser on your device. Fonts are bundled with the app.
+There is no account, no analytics, no tracking code and no network request. Tasks, notes and settings are stored only in your browser on your device. Fonts are bundled with the app. If you turn on the pinned notification, the titles of your top tasks appear in your phone's notification shade (and possibly on the lock screen, depending on your phone's settings).
 
 ## Run it yourself
 

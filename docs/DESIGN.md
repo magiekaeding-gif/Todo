@@ -38,6 +38,8 @@ The visual language of Todo, written down so the app stays consistent and so new
 - **Swipe:** dragging a row right makes it shorter from the left and shows a check; dragging left makes it shorter from the right and shows a red cross. Past 45 % of the width the action happens when you let go; a shorter drag leaves the row open so the icon can be tapped; the least snaps back.
 - **Dock:** the add field and the settings button, which turns into a white add button while text is typed. Color and due date options appear above it only while the field is in use.
 - **Task page:** dotted outlines. Title, colors, due date shortcuts (Today, Tomorrow, +1 week, Date), a note and the subtasks. Subtasks are rows like the list rows. At the bottom: Complete (or Add task, or Open again) and a hold-to-delete button.
+- **Repeat row (task page):** chips `Off`, `1d`, `7d`, `30d` and a number field for any other interval, with one sentence below in plain words ("Comes back 7 days after you complete it."). A small gray loop icon in the list marks repeating tasks.
+- **Pinned notification:** the top tasks as plain lines (title and written-out due date), silent and sticky; tapping it opens the app.
 - **Hold button:** a ring of dots fills while it is held for 1.5 seconds and turns fully red when it is ready; the action happens when the finger is lifted. Letting go early shows the message "Hold the button to delete."
 - **Done section:** a gray, collapsible list at the end of the main list, with the completion day on the right and a "Clear done" action.
 - **Message bar:** a small solid card with an action word in red (Undo). It sits above the dock, and at the top of the screen while a page is open so it never covers the buttons.

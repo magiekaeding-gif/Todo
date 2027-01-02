@@ -53,7 +53,7 @@ There is no account, no analytics, no tracking code and no network request. Task
 No build step and no dependencies. Serve the folder with any static web server (a service worker needs `http://localhost` or `https://`):
 
 ```bash
-git clone https://github.com/magiekaeding-gif/todo.git
+git clone https://github.com/magiekaeding-gif/Todo.git
 cd todo
 python3 -m http.server 8000
 # open http://localhost:8000
